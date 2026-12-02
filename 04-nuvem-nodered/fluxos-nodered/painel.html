@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Monitoramento de Consumo - IoT</title>
+  <style>
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background-color: #f4f4f4;
+      color: #222;
+      margin: 0;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      background: #fff;
+      padding: 20px;
+      border: 1px solid #ccc;
+    }
+
+    h1 {
+      font-size: 20px;
+      margin-top: 0;
+      border-bottom: 2px solid #2e7d32;
+      padding-bottom: 8px;
+    }
+
+    .subtitulo {
+      font-size: 13px;
+      color: #555;
+      margin-bottom: 18px;
+    }
+
+    .painel-caixas {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .caixa {
+      flex: 1;
+      min-width: 200px;
+      border: 1px solid #ccc;
+      background: #fafafa;
+      padding: 12px;
+    }
+
+    .caixa h3 {
+      margin: 0 0 8px 0;
+      font-size: 15px;
+      color: #333;
+      border-bottom: 1px solid #ddd;
+      padding-bottom: 4px;
+    }
+
+    .preco {
+      font-size: 24px;
+      font-weight: bold;
+      color: #2e7d32;
+      margin: 6px 0;
+    }
+
+    .linha-info {
+      font-size: 13px;
+      margin: 4px 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 10px;
+    }
+
+    th,
+    td {
+      border: 1px solid #ccc;
+      padding: 8px;
+      text-align: center;
+    }
+
+    th {
+      background-color: #e0e0e0;
+    }
+
+    tr:nth-child(even) {
+      background-color: #f9f9f9;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h1>Medidor de Energia Residencial - Divisão de Conta</h1>
+    <div class="subtitulo">
+      Projeto Final de Internet das Coisas | Tarifa considerada: R$ 0,92 / kWh
+    </div>
+
+    <div class="painel-caixas">
+      <div class="caixa">
+        <h3>Quarto 1 (Morador 1)</h3>
+        <div class="preco" id="m1_rs">R$ 0,00</div>
+        <div class="linha-info">Consumo quarto: <b id="m1_kwh">0.000 kWh</b></div>
+        <div class="linha-info">Potência atual: <span id="m1_pot">0 W</span></div>
+        <div class="linha-info">Parte área comum: <span id="m1_comum">0.000 kWh</span></div>
+        <div class="linha-info">Luz (LDR): <b id="m1_luz">APAGADA</b></div>
+      </div>
+
+      <div class="caixa">
+        <h3>Quarto 2 (Morador 2)</h3>
+        <div class="preco" id="m2_rs">R$ 0,00</div>
+        <div class="linha-info">Consumo quarto: <b id="m2_kwh">0.000 kWh</b></div>
+        <div class="linha-info">Potência atual: <span id="m2_pot">0 W</span></div>
+        <div class="linha-info">Parte área comum: <span id="m2_comum">0.000 kWh</span></div>
+        <div class="linha-info">Luz (LDR): <b id="m2_luz">APAGADA</b></div>
+      </div>
+
+      <div class="caixa">
+        <h3>Área Comum</h3>
+        <div class="preco" style="color: #1565c0;" id="ac_kwh">0.000 kWh</div>
+        <div class="linha-info">Potência atual: <span id="ac_pot">0 W</span></div>
+        <div class="linha-info">Rateio: 50% por morador</div>
+        <div class="linha-info">Luz (LDR): <b id="ac_luz">APAGADA</b></div>
+      </div>
+
+      <div class="caixa">
+        <h3>Total da Conta</h3>
+        <div class="preco" style="color: #000;" id="total_rs">R$ 0,00</div>
+        <div class="linha-info">Último pacote: <b id="ultimo_no">-</b></div>
+        <div class="linha-info">Horário: <span id="ultimo_ts">-</span></div>
+      </div>
+    </div>
+
+    <h3 style="font-size: 15px; margin-bottom: 6px;">Últimas Leituras Salvas (historico_consumo.csv)</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Horário</th>
+          <th>Nó Recebido</th>
+          <th>Potência (W)</th>
+          <th>Quarto 1 (kWh)</th>
+          <th>Área Comum (kWh)</th>
+          <th>Morador 1 (R$)</th>
+          <th>Morador 2 (R$)</th>
+          <th>Total (R$)</th>
+        </tr>
+      </thead>
+      <tbody id="tabela_historico">
+        <tr>
+          <td colspan="8">Aguardando leituras...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    async function atualizarDados() {
+      try {
+        const resposta = await fetch('/api/medidor');
+        const dados = await resposta.json();
+        const r = dados.ultimo;
+        if (!r) return;
+
+        document.getElementById('m1_rs').textContent = 'R$ ' + Number(r.fat1).toFixed(2).replace('.', ',');
+        document.getElementById('m1_kwh').textContent = Number(r.c1.energia_kwh).toFixed(3) + ' kWh';
+        document.getElementById('m1_pot').textContent = Number(r.c1.potencia_w).toFixed(1) + ' W';
+        document.getElementById('m1_comum').textContent = '+' + Number(r.rateio).toFixed(3) + ' kWh';
+        document.getElementById('m1_luz').textContent = r.c1.luz_acesa ? 'ACESA' : 'APAGADA';
+
+        document.getElementById('m2_rs').textContent = 'R$ ' + Number(r.fat2).toFixed(2).replace('.', ',');
+        document.getElementById('m2_kwh').textContent = Number(r.c2.energia_kwh).toFixed(3) + ' kWh';
+        document.getElementById('m2_pot').textContent = Number(r.c2.potencia_w).toFixed(1) + ' W';
+        document.getElementById('m2_comum').textContent = '+' + Number(r.rateio).toFixed(3) + ' kWh';
+
+        document.getElementById('ac_kwh').textContent = Number(r.ac.energia_kwh).toFixed(3) + ' kWh';
+        document.getElementById('ac_pot').textContent = Number(r.ac.potencia_w).toFixed(1) + ' W';
+        document.getElementById('ac_luz').textContent = r.ac.luz_acesa ? 'ACESA' : 'APAGADA';
+
+        document.getElementById('total_rs').textContent = 'R$ ' + Number(r.total).toFixed(2).replace('.', ',');
+        document.getElementById('ultimo_no').textContent = r.no;
+        document.getElementById('ultimo_ts').textContent = new Date(r.ts).toLocaleTimeString('pt-BR');
+
+        const lista = dados.historico || [];
+        if (lista.length > 0) {
+          document.getElementById('tabela_historico').innerHTML = lista.slice(0, 10).map(item => `
+            <tr>
+              <td>${new Date(item.ts).toLocaleTimeString('pt-BR')}</td>
+              <td>${item.no}</td>
+              <td>${Number(item.pot).toFixed(1)}</td>
+              <td>${Number(item.c1.energia_kwh).toFixed(3)}</td>
+              <td>${Number(item.ac.energia_kwh).toFixed(3)}</td>
+              <td>R$ ${Number(item.fat1).toFixed(2)}</td>
+              <td>R$ ${Number(item.fat2).toFixed(2)}</td>
+              <td><b>R$ ${Number(item.total).toFixed(2)}</b></td>
+            </tr>
+          `).join('');
+        }
+      } catch (erro) {
+        console.log('Erro ao buscar dados:', erro);
+      }
+    }
+
+    setInterval(atualizarDados, 2000);
+    atualizarDados();
+  </script>
+</body>
+
+</html>

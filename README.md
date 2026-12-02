@@ -75,9 +75,9 @@ De acordo com as diretrizes da disciplina, **todos os 6 itens obrigatórios** de
 ### Itens Obrigatórios (10 Pontos)
 - [x] **1. Levantamento de Requisitos** *(1,0 pt — Documentação)* → Ver [`Eng_Requisitos.xlsx`](./Eng_Requisitos.xlsx) e [`01-requisitos/`](./01-requisitos/README.md)
 - [x] **2. Versionamento de Código no Git** *(Obrigatório)* → Repositório estruturado
-- [ ] **3. Validação de Circuito em Bancada** *(1,0 pt)* → Ver [`02-circuito-e-pci/`](./02-circuito-e-pci/README.md)
-- [ ] **4. Uso de Comunicação LoRa** *(Obrigatório)* → Ver [`03-firmware/`](./03-firmware/README.md)
-- [ ] **5. Validação da Etapa de Nuvem (MQTT + Node-RED)** *(2,0 pts)* → Ver [`04-nuvem-nodered/`](./04-nuvem-nodered/README.md)
+- [x] **3. Validação de Circuito em Bancada** *(1,0 pt)* → Validado em [`02-circuito-e-pci/fotos-validacao/`](./02-circuito-e-pci/fotos-validacao/)
+- [x] **4. Uso de Comunicação LoRa** *(Obrigatório)* → Validado em [`03-firmware/`](./03-firmware/README.md)
+- [x] **5. Validação da Etapa de Nuvem (MQTT + Node-RED)** *(2,0 pts)* → Validado em [`04-nuvem-nodered/testes/`](./04-nuvem-nodered/testes/)
 - [ ] **6. Projeto, Confecção e Documentação da Placa de Circuito Impresso (PCI)** *(3,0 pts)* → Ver [`02-circuito-e-pci/`](./02-circuito-e-pci/README.md)
 - [ ] **7. Apresentação com Evidências de Funcionamento e Arguição Individual** *(3,0 pts)* → Ver [`06-apresentacao-e-evidencias/`](./06-apresentacao-e-evidencias/README.md)
 
