@@ -2,7 +2,7 @@
  * PINAGEM DOS SENSORES:
  * - GPIO 1 (ADC): Saida OUT do ACS712 (divisor 2x 10kΩ + cap 100nF)
  * - GPIO 2 (ADC): Divisor de tensao do LDR (3.3V -> LDR -> GPIO 2 -> 10kΩ -> GND)
- * - GPIO 3 (ADC): Pino central do Potenciometro (extremos em 3.3V e GND)
+ * - GPIO 4 (ADC): Pino central do Potenciometro (extremos em 3.3V e GND)
  */
 
 #include "LoRaWan_APP.h"
@@ -22,7 +22,7 @@
 // --- Pinos Analogicos (ADC1 do Heltec V3) ---
 #define PIN_ACS712  1   // GPIO 1: Sensor de corrente ACS712
 #define PIN_LDR     2   // GPIO 2: Sensor de iluminacao LDR
-#define PIN_POT     3   // GPIO 3: Potenciometro de variacao de carga
+#define PIN_POT     4   // GPIO 4: Potenciometro de variacao de carga
 
 // --- Parametros Eletricos ---
 #define TENSAO_REDE_V              127.0f
