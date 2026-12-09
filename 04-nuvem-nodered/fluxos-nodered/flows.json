@@ -4,7 +4,7 @@
     "type": "tab",
     "label": "Medidor de Energia IoT - UNIFESP",
     "disabled": false,
-    "info": "Fluxo de recepcao MQTT, calculo de rateio, gravacao em CSV e pagina web."
+    "info": "Fluxo completo: MQTT -> Calculo de Rateio -> Banco de Dados SQLite (medidor.db) -> API REST (/api/medidor) e Dashboard Web (/painel)."
   },
   {
     "id": "broker_hivemq_unifesp",
@@ -20,6 +20,86 @@
     "cleansession": true
   },
   {
+    "id": "sqlite_db_medidor",
+    "type": "sqlitedb",
+    "db": "04-nuvem-nodered/banco-de-dados/medidor.db",
+    "mode": "RWC"
+  },
+  {
+    "id": "inject_init_db",
+    "type": "inject",
+    "z": "tab_medidor_iot",
+    "name": "Iniciar Tabela SQLite (Boot)",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "0.5",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 200,
+    "y": 60,
+    "wires": [
+      [
+        "sqlite_create_table"
+      ]
+    ]
+  },
+  {
+    "id": "sqlite_create_table",
+    "type": "sqlite",
+    "z": "tab_medidor_iot",
+    "mydb": "sqlite_db_medidor",
+    "sqlquery": "fixed",
+    "sql": "CREATE TABLE IF NOT EXISTS leituras (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  timestamp TEXT NOT NULL,\n  node_id TEXT NOT NULL,\n  potencia_w REAL NOT NULL,\n  pot_comodo_1 REAL NOT NULL,\n  pot_comodo_2 REAL NOT NULL,\n  pot_area_comum REAL NOT NULL,\n  luz_comodo_1 INTEGER NOT NULL,\n  luz_comodo_2 INTEGER NOT NULL,\n  luz_area_comum INTEGER NOT NULL,\n  kwh_comodo_1 REAL NOT NULL,\n  kwh_comodo_2 REAL NOT NULL,\n  kwh_area_comum REAL NOT NULL,\n  rateio_comum_kwh REAL NOT NULL,\n  fatura_morador_1_rs REAL NOT NULL,\n  fatura_morador_2_rs REAL NOT NULL,\n  fatura_total_rs REAL NOT NULL\n);",
+    "name": "SQLite: CREATE TABLE leituras",
+    "x": 490,
+    "y": 60,
+    "wires": [
+      [
+        "sqlite_load_last_boot"
+      ]
+    ]
+  },
+  {
+    "id": "sqlite_load_last_boot",
+    "type": "sqlite",
+    "z": "tab_medidor_iot",
+    "mydb": "sqlite_db_medidor",
+    "sqlquery": "fixed",
+    "sql": "SELECT * FROM leituras ORDER BY id DESC LIMIT 1;",
+    "name": "SQLite: Carrega Ultimo Estado",
+    "x": 790,
+    "y": 60,
+    "wires": [
+      [
+        "fn_restaura_estado"
+      ]
+    ]
+  },
+  {
+    "id": "fn_restaura_estado",
+    "type": "function",
+    "z": "tab_medidor_iot",
+    "name": "Restaura Memoria do BD",
+    "func": "const rows = msg.payload;\nif (Array.isArray(rows) && rows.length > 0) {\n  const r = rows[0];\n  global.set('medidor', {\n    comodo_1: { energia_kwh: r.kwh_comodo_1, potencia_w: r.pot_comodo_1, luz_acesa: Boolean(r.luz_comodo_1) },\n    comodo_2: { energia_kwh: r.kwh_comodo_2, potencia_w: r.pot_comodo_2, luz_acesa: Boolean(r.luz_comodo_2) },\n    area_comum: { energia_kwh: r.kwh_area_comum, potencia_w: r.pot_area_comum, luz_acesa: Boolean(r.luz_area_comum) }\n  });\n}\nreturn msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1060,
+    "y": 60,
+    "wires": [
+      []
+    ]
+  },
+  {
     "id": "mqtt_in_medidor",
     "type": "mqtt in",
     "z": "tab_medidor_iot",
@@ -33,7 +113,7 @@
     "rh": 0,
     "inputs": 0,
     "x": 220,
-    "y": 140,
+    "y": 180,
     "wires": [
       [
         "fn_calcula_rateio",
@@ -53,28 +133,28 @@
     "complete": "payload",
     "targetType": "msg",
     "x": 580,
-    "y": 60,
+    "y": 130,
     "wires": []
   },
   {
     "id": "fn_calcula_rateio",
     "type": "function",
     "z": "tab_medidor_iot",
-    "name": "Calcula Rateio + Prepara CSV",
-    "func": "const TARIFA = 0.92, MORADORES = 2, d = msg.payload;\nif (!d || !d.node_id) return null;\nconst est = global.get('medidor') || {\n  comodo_1: { energia_kwh: 0.12, potencia_w: 0, luz_acesa: false },\n  comodo_2: { energia_kwh: 0.15, potencia_w: 180, luz_acesa: false },\n  area_comum: { energia_kwh: 0.08, potencia_w: 0, luz_acesa: false },\n  historico: []\n};\nest[d.node_id] = { energia_kwh: Number(d.energia_kwh)||0, potencia_w: Number(d.potencia_w)||0, luz_acesa: Boolean(d.luz_acesa) };\nconst rateio = est.area_comum.energia_kwh / MORADORES;\nconst fat1 = Number(((est.comodo_1.energia_kwh + rateio) * TARIFA).toFixed(2));\nconst fat2 = Number(((est.comodo_2.energia_kwh + rateio) * TARIFA).toFixed(2));\nconst total = Number((fat1 + fat2).toFixed(2)), ts = new Date().toISOString();\nconst resumo = { ts, no: d.node_id, pot: Number(d.potencia_w)||0, c1: est.comodo_1, c2: est.comodo_2, ac: est.area_comum, rateio: Number(rateio.toFixed(3)), fat1, fat2, total };\nest.ultimo = resumo; est.historico.unshift(resumo);\nif (est.historico.length > 30) est.historico.pop();\nglobal.set('medidor', est);\nconst csv = `${ts},${d.node_id},${resumo.pot},${est.comodo_1.energia_kwh},${est.comodo_2.energia_kwh},${est.area_comum.energia_kwh},${fat1},${fat2},${total}`;\nreturn [{ payload: resumo }, { payload: csv }];",
+    "name": "Calcula Rateio + SQL Insert",
+    "func": "const TARIFA = 0.92, MORADORES = 2, d = msg.payload;\nif (!d || !d.node_id) return null;\nconst est = global.get('medidor') || {\n  comodo_1: { energia_kwh: 0.12, potencia_w: 0, luz_acesa: false },\n  comodo_2: { energia_kwh: 0.15, potencia_w: 180, luz_acesa: false },\n  area_comum: { energia_kwh: 0.08, potencia_w: 0, luz_acesa: false }\n};\nest[d.node_id] = { energia_kwh: Number(d.energia_kwh)||0, potencia_w: Number(d.potencia_w)||0, luz_acesa: Boolean(d.luz_acesa) };\nconst rateio = Number((est.area_comum.energia_kwh / MORADORES).toFixed(3));\nconst fat1 = Number(((est.comodo_1.energia_kwh + rateio) * TARIFA).toFixed(2));\nconst fat2 = Number(((est.comodo_2.energia_kwh + rateio) * TARIFA).toFixed(2));\nconst total = Number((fat1 + fat2).toFixed(2)), ts = new Date().toISOString();\nglobal.set('medidor', est);\nconst resumo = { ts, no: d.node_id, pot: Number(d.potencia_w)||0, c1: est.comodo_1, c2: est.comodo_2, ac: est.area_comum, rateio, fat1, fat2, total };\nconst msgSQL = { params: {\n  $ts: ts, $no: d.node_id, $pot: resumo.pot,\n  $pot_c1: est.comodo_1.potencia_w, $pot_c2: est.comodo_2.potencia_w, $pot_ac: est.area_comum.potencia_w,\n  $luz_c1: est.comodo_1.luz_acesa ? 1 : 0, $luz_c2: est.comodo_2.luz_acesa ? 1 : 0, $luz_ac: est.area_comum.luz_acesa ? 1 : 0,\n  $kwh_c1: est.comodo_1.energia_kwh, $kwh_c2: est.comodo_2.energia_kwh, $kwh_ac: est.area_comum.energia_kwh,\n  $rateio: rateio, $fat1: fat1, $fat2: fat2, $total: total\n}};\nreturn [{ payload: resumo }, msgSQL];",
     "outputs": 2,
     "noerr": 0,
     "initialize": "",
     "finalize": "",
     "libs": [],
-    "x": 590,
-    "y": 140,
+    "x": 570,
+    "y": 190,
     "wires": [
       [
         "debug_resultado_rateio"
       ],
       [
-        "file_bd_historico"
+        "sqlite_insert_leitura"
       ]
     ]
   },
@@ -89,23 +169,20 @@
     "tostatus": false,
     "complete": "payload",
     "targetType": "msg",
-    "x": 910,
-    "y": 110,
+    "x": 900,
+    "y": 160,
     "wires": []
   },
   {
-    "id": "file_bd_historico",
-    "type": "file",
+    "id": "sqlite_insert_leitura",
+    "type": "sqlite",
     "z": "tab_medidor_iot",
-    "name": "Salva no Banco de Dados (historico_consumo.csv)",
-    "filename": "04-nuvem-nodered/banco-de-dados/historico_consumo.csv",
-    "filenameType": "str",
-    "appendNewline": true,
-    "createDir": true,
-    "overwriteFile": "false",
-    "encoding": "utf8",
-    "x": 960,
-    "y": 170,
+    "mydb": "sqlite_db_medidor",
+    "sqlquery": "prepared",
+    "sql": "INSERT INTO leituras (timestamp, node_id, potencia_w, pot_comodo_1, pot_comodo_2, pot_area_comum, luz_comodo_1, luz_comodo_2, luz_area_comum, kwh_comodo_1, kwh_comodo_2, kwh_area_comum, rateio_comum_kwh, fatura_morador_1_rs, fatura_morador_2_rs, fatura_total_rs) VALUES ($ts, $no, $pot, $pot_c1, $pot_c2, $pot_ac, $luz_c1, $luz_c2, $luz_ac, $kwh_c1, $kwh_c2, $kwh_ac, $rateio, $fat1, $fat2, $total);",
+    "name": "SQLite: INSERT INTO leituras",
+    "x": 910,
+    "y": 220,
     "wires": [
       []
     ]
@@ -128,7 +205,7 @@
     "payload": "{\"node_id\":\"comodo_1\",\"tipo\":\"individual\",\"morador\":\"Morador 1\",\"seq\":1,\"tensao_v\":127.0,\"corrente_a\":5.0,\"potencia_w\":635.0,\"energia_kwh\":10.0,\"luz_acesa\":true}",
     "payloadType": "json",
     "x": 230,
-    "y": 230,
+    "y": 250,
     "wires": [
       [
         "fn_calcula_rateio"
@@ -153,7 +230,7 @@
     "payload": "{\"node_id\":\"area_comum\",\"tipo\":\"comum\",\"morador\":\"Compartilhado\",\"seq\":2,\"tensao_v\":127.0,\"corrente_a\":2.0,\"potencia_w\":254.0,\"energia_kwh\":12.0,\"luz_acesa\":false}",
     "payloadType": "json",
     "x": 240,
-    "y": 290,
+    "y": 310,
     "wires": [
       [
         "fn_calcula_rateio"
@@ -169,27 +246,43 @@
     "method": "get",
     "upload": false,
     "swaggerDoc": "",
-    "x": 200,
-    "y": 380,
+    "x": 190,
+    "y": 400,
     "wires": [
       [
-        "fn_retorna_json_api"
+        "sqlite_select_historico"
       ]
     ]
   },
   {
-    "id": "fn_retorna_json_api",
+    "id": "sqlite_select_historico",
+    "type": "sqlite",
+    "z": "tab_medidor_iot",
+    "mydb": "sqlite_db_medidor",
+    "sqlquery": "fixed",
+    "sql": "SELECT * FROM leituras ORDER BY id DESC LIMIT 30;",
+    "name": "SQLite: SELECT Ultimas 30",
+    "x": 460,
+    "y": 400,
+    "wires": [
+      [
+        "fn_formata_api_sqlite"
+      ]
+    ]
+  },
+  {
+    "id": "fn_formata_api_sqlite",
     "type": "function",
     "z": "tab_medidor_iot",
-    "name": "Carrega Dados BD",
-    "func": "msg.payload = global.get('medidor') || { ultimo: null, historico: [] };\nreturn msg;",
+    "name": "Formata JSON da API",
+    "func": "const rows = Array.isArray(msg.payload) ? msg.payload : [];\nconst historico = rows.map(r => ({\n  id: r.id,\n  ts: r.timestamp,\n  no: r.node_id,\n  pot: r.potencia_w,\n  c1: { energia_kwh: r.kwh_comodo_1, potencia_w: r.pot_comodo_1, luz_acesa: Boolean(r.luz_comodo_1) },\n  c2: { energia_kwh: r.kwh_comodo_2, potencia_w: r.pot_comodo_2, luz_acesa: Boolean(r.luz_comodo_2) },\n  ac: { energia_kwh: r.kwh_area_comum, potencia_w: r.pot_area_comum, luz_acesa: Boolean(r.luz_area_comum) },\n  rateio: r.rateio_comum_kwh,\n  fat1: r.fatura_morador_1_rs,\n  fat2: r.fatura_morador_2_rs,\n  total: r.fatura_total_rs\n}));\nmsg.payload = { ultimo: historico[0] || null, historico };\nreturn msg;",
     "outputs": 1,
     "noerr": 0,
     "initialize": "",
     "finalize": "",
     "libs": [],
-    "x": 460,
-    "y": 380,
+    "x": 740,
+    "y": 400,
     "wires": [
       [
         "http_resp_json"
@@ -205,8 +298,8 @@
     "headers": {
       "content-type": "application/json"
     },
-    "x": 760,
-    "y": 380,
+    "x": 980,
+    "y": 400,
     "wires": []
   },
   {
@@ -219,7 +312,7 @@
     "upload": false,
     "swaggerDoc": "",
     "x": 190,
-    "y": 450,
+    "y": 470,
     "wires": [
       [
         "file_in_painel_html"
@@ -239,7 +332,7 @@
     "encoding": "utf8",
     "allProps": false,
     "x": 460,
-    "y": 450,
+    "y": 470,
     "wires": [
       [
         "http_resp_painel"
@@ -255,8 +348,8 @@
     "headers": {
       "content-type": "text/html; charset=utf-8"
     },
-    "x": 750,
-    "y": 450,
+    "x": 740,
+    "y": 470,
     "wires": []
   }
 ]
