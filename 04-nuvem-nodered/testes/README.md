@@ -1,14 +1,14 @@
-# Testes da Etapa de Nuvem, MQTT e Node-RED (`04-nuvem-nodered/testes/`)
+# Testes da Etapa de Nuvem, MQTT, Node-RED e SQLite (`04-nuvem-nodered/testes/`)
 
-Esta pasta é destinada aos arquivos, payloads e fluxos de teste para validar o **Node-RED**, o **MQTT** e o **Banco de Dados** mesmo quando o hardware físico não estiver conectado.
+Esta pasta reúne as evidências de validação da etapa de nuvem e os scripts de teste do banco de dados SQLite.
 
 ---
 
-## O que armazenar aqui
+## Conteúdo desta Pasta
 
-* **`payloads-simulacao-mqtt/`**
-  * Exemplos de mensagens JSON simulando o consumo do `comodo_1`, `comodo_2` e `area_comum` para injetar via **MQTT Explorer** ou nós `inject` no Node-RED.
-  * Usado para validar o **Requisito 4** (conferência matemática do rateio de conta com valores conhecidos, ex.: Quarto 1 = 10 kWh, Quarto 2 = 20 kWh, Área Comum = 12 kWh).
+* **[`nodered_validacao_mqtt_rateio.jpeg`](./nodered_validacao_mqtt_rateio.jpeg)**
+  * Captura de tela comprovando o Node-RED conectado ao broker MQTT (`broker.hivemq.com`), recebendo pacotes reais do Gateway Heltec V3 nos tópicos `unifesp/idc/medidor/comodo_1` e `unifesp/idc/medidor/area_comum` e calculando o rateio em tempo real.
 * **`teste-banco-de-dados/`**
-  * Queries de teste de inserção (`INSERT`) e consulta histórica (`SELECT`) para comprovar a retenção dos dados após reiniciar o Node-RED (**Requisito 6 — Desafio Extra**).
-
+  * [`teste_consultas.sql`](./teste-banco-de-dados/teste_consultas.sql) — Consultas SQL (`SELECT`, `COUNT`, `AVG`, `MAX` agrupados por `node_id`) para validação do banco relacional **SQLite** (`medidor.db`) e comprovação da retenção de dados após reiniciar o Node-RED (**Desafio Extra +1,0 pt**).
+* **`payloads-simulacao-mqtt/`**
+  * Espaço reservado para payloads JSON extras de simulação (os dois casos principais de simulação de Quarto 1 e Área Comum também já estão embutidos como nós `inject` no [`flows.json`](../fluxos-nodered/flows.json)).

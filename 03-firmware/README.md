@@ -1,35 +1,38 @@
-# 03 — Firmware (Nó Medidor LoRa TX e Gateway LoRa RX / MQTT)
+# 03 — Firmware (Nó Medidor LoRa TX e Gateway LoRa RX / MQTT / OTA)
 
 **Requisitos Relacionados:**
 * **Obrigatório:** Uso de comunicação LoRa (915 MHz).
-* **Obrigatório (2,0 pts):** Envio para nuvem com uso de MQTT.
-* **Desafio Extra (+1,0 pt):** Atualização remota de firmware (*OTA - Over-The-Air*).
+* **Obrigatório (2,0 pts):** Envio para nuvem com uso de protocolo MQTT.
+* **Desafio Extra (+1,0 pt):** Atualização remota de firmware (*OTA — `ArduinoOTA`*).
 
 ---
 
-## 1. Organização das Subpastas
+## 1. Organização das Subpastas e Versões
 
-* `no-medidor-comodo/` → Código do **Heltec WiFi LoRa 32 V3 (Transmissor — Cômodos e Área Comum)**:
-  * Lê os pinos ADC (`GPIO 1` potenciômetro e `GPIO 2` LDR).
-  * Converte a leitura analógica para Corrente (A), Potência Ativa (W) e integra no tempo para obter o Consumo Acumulado (Wh / kWh).
-  * Atualiza o display OLED 0.96" local a cada 1 segundo.
-  * Empacota os dados em JSON compacto e transmite via **LoRa 915 MHz (SX1262)** a cada 3 segundos.
-  * Suporta atualização via Wi-Fi com `ArduinoOTA`.
-* `no-principal-gateway/` → Código do **Heltec WiFi LoRa 32 V3 (Receptor / Gateway)**:
-  * Escuta continuamente os pacotes **LoRa 915 MHz** vindos dos cômodos.
-  * Exibe no display OLED o último nó recebido, potência, kWh e nível de sinal (`RSSI` e `SNR`).
-  * Conecta ao Wi-Fi e publica o pacote JSON recebido no broker **MQTT**.
-  * Suporta atualização via Wi-Fi com `ArduinoOTA`.
-* `testes/` → Códigos de **teste isolado de bancada** antes da integração final:
-  * `teste-sensores-acs712-ldr/` (validação e calibração do ACS712, potenciômetro e LDR no ADC).
-  * `teste-lora-ping-pong/` (teste de alcance e perda de pacotes LoRa 915 MHz entre dois Heltec V3).
-  * `teste-wifi-mqtt/` (teste isolado de publicação MQTT e upload OTA).
+* **`no-medidor-comodo/`** — Firmware do **Heltec WiFi LoRa 32 V3 (Transmissor — Cômodo e Área Comum)**:
+  * [`no-medidor-comodo_v2.ino`](./no-medidor-comodo/no-medidor-comodo_v2.ino) *(Versão Atual — compatível com a PCI v4)*:
+    * Lê os pinos ADC de 12 bits: **`GPIO 1`** (ACS712), **`GPIO 2`** (LDR) e **`GPIO 4`** (Potenciômetro).
+    * Calibra o ponto zero (`0 A`) do ACS712 na inicialização, calcula corrente (A), potência ativa (W) e integra o consumo acumulado (Wh/kWh) a cada 1 segundo.
+    * Atualiza o display OLED 0.96" local e transmite via **LoRa 915 MHz (SX1262)** a cada 2 segundos com o prefixo `UNIFESP_MED|<node_id>|<json>`, alternando entre `comodo_1` e `area_comum` no modo demonstração (`ALTERNAR_COMODOS_DEMO = true`).
+  * [`no_medidor_comodo_v1.ino`](./no-medidor-comodo/no_medidor_comodo_v1.ino) e [`output_no_medidor_v1`](./no-medidor-comodo/output_no_medidor_v1): Primeira versão validada na protoboard e log serial correspondente.
+
+* **`no-principal-gateway/`** — Firmware do **Heltec WiFi LoRa 32 V3 (Receptor / Gateway)**:
+  * [`no-principal-gateway_v2.ino`](./no-principal-gateway/no-principal-gateway_v2.ino) *(Versão Atual)*:
+    * Escuta continuamente pacotes **LoRa 915 MHz** com buffer protegido (`256 bytes`) e filtra apenas mensagens iniciadas por `UNIFESP_MED|`, descartando interferências de outras redes LoRa na mesma frequência.
+    * Exibe no display OLED o contador de pacotes, nó de origem, `RSSI`, `SNR` e status de publicação MQTT.
+    * Conecta ao Wi-Fi, mantém **atualização remota OTA (`ArduinoOTA`)** ativa (`heltec-gateway-iot`) e publica o JSON no broker **`broker.hivemq.com:1883`** nos tópicos `unifesp/idc/medidor/<node_id>` (com reconexão não bloqueante para não interromper a recepção LoRa).
+  * [`no_principal_gateway_v1.ino`](./no-principal-gateway/no_principal_gateway_v1.ino) e [`output_lora_gateway_v1`](./no-principal-gateway/output_lora_gateway_v1): Primeira versão e log de validação.
+
+* **`testes/`** — Códigos e logs de **validação isolada de bancada** (ver [`testes/README.md`](./testes/README.md)):
+  * `teste-sensores-acs712-ldr/`
+  * `teste-lora-ping-pong/`
+  * `teste-wifi-mqtt/`
 
 ---
 
 ## 2. Padronização do Pacote LoRa e Payload MQTT (Contrato de Dados)
 
-Para que quem for programar o **Firmware** e quem for montar o **Node-RED** trabalhem em paralelo sem conflito, os pacotes LoRa e MQTT seguirão exatamente este formato **JSON**:
+No enlace **LoRa**, o pacote trafega no formato `UNIFESP_MED|<node_id>|<JSON>`. O Gateway valida o prefixo, extrai o `<node_id>` para montar o tópico MQTT (`unifesp/idc/medidor/<node_id>`) e publica o payload **JSON**:
 
 ```json
 {
@@ -39,13 +42,13 @@ Para que quem for programar o **Firmware** e quem for montar o **Node-RED** trab
   "seq": 42,
   "tensao_v": 127.0,
   "corrente_a": 4.52,
-  "potencia_w": 574.04,
+  "potencia_w": 574.0,
   "energia_kwh": 1.245,
   "luz_acesa": true
 }
 ```
 
-Para o medidor da **Área Comum**, o campo `"tipo"` será `"comum"`:
+Para a **Área Comum**, o campo `"tipo"` é `"comum"`:
 
 ```json
 {
@@ -54,10 +57,10 @@ Para o medidor da **Área Comum**, o campo `"tipo"` será `"comum"`:
   "morador": "Compartilhado",
   "seq": 43,
   "tensao_v": 127.0,
-  "corrente_a": 2.10,
-  "potencia_w": 266.70,
+  "corrente_a": 1.65,
+  "potencia_w": 210.0,
   "energia_kwh": 0.860,
-  "luz_acesa": false
+  "luz_acesa": true
 }
 ```
 
@@ -67,11 +70,15 @@ Para o medidor da **Área Comum**, o campo `"tipo"` será `"comum"`:
 
 | Parâmetro | Valor Definido |
 | :--- | :--- |
-| **Frequência** | `915 MHz` (Padrão ISM ANATEL Brasil) |
+| **Frequência** | `915 MHz` (Faixa ISM ANATEL Brasil) |
 | **Spreading Factor (SF)** | `SF7` |
-| **Bandwidth (BW)** | `125 kHz` |
-| **Coding Rate (CR)** | `4/5` |
+| **Bandwidth (BW)** | `125 kHz` (`0`) |
+| **Coding Rate (CR)** | `4/5` (`1`) |
 | **Potência de Transmissão (TX)** | `14 dBm` |
 | **Preamble Length** | `8 símbolos` |
 | **CRC** | `Habilitado (ON)` |
 
+### Bibliotecas Necessárias na Arduino IDE
+1. **Heltec ESP32 Dev-Boards** (`LoRaWan_APP.h` e `HT_SSD1306Wire.h`)
+2. **PubSubClient** *(por Nick O'Leary)* — para comunicação MQTT no Gateway
+3. **ArduinoOTA** *(nativa do core ESP32)* — para atualização de firmware via Wi-Fi
