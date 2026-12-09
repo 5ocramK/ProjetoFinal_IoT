@@ -1,8 +1,8 @@
 # Medidor de Energia Inteligente Residencial com Rateio via LoRa, MQTT e Node-RED
 
-**Universidade Federal de São Paulo (UNIFESP) — Instituto de Ciência e Tecnologia (ICT - SJC)**  
-**Disciplina:** Internet das Coisas (IdC)  
-**Professor:** Prof. Dr. Gabriel de Freitas Fernandes  
+**Universidade Federal de São Paulo (UNIFESP) — Instituto de Ciência e Tecnologia (ICT - SJC)**
+**Disciplina:** Internet das Coisas (IdC)
+**Professor:** Prof. Dr. Gabriel de Freitas Fernandes
 
 ---
 

@@ -14,14 +14,14 @@
     * Lê os pinos ADC de 12 bits: **`GPIO 1`** (ACS712), **`GPIO 2`** (LDR) e **`GPIO 4`** (Potenciômetro).
     * Calibra o ponto zero (`0 A`) do ACS712 na inicialização, calcula corrente (A), potência ativa (W) e integra o consumo acumulado (Wh/kWh) a cada 1 segundo.
     * Atualiza o display OLED 0.96" local e transmite via **LoRa 915 MHz (SX1262)** a cada 2 segundos com o prefixo `UNIFESP_MED|<node_id>|<json>`, alternando entre `comodo_1` e `area_comum` no modo demonstração (`ALTERNAR_COMODOS_DEMO = true`).
-  * [`no_medidor_comodo_v1.ino`](./no-medidor-comodo/no_medidor_comodo_v1.ino) e [`output_no_medidor_v1`](./no-medidor-comodo/output_no_medidor_v1): Primeira versão validada na protoboard e log serial correspondente.
+  * [`no-medidor-comodo_v1.ino`](./no-medidor-comodo/no-medidor-comodo_v1.ino) e [`output_no_medidor_v1.txt`](./no-medidor-comodo/output_no_medidor_v1.txt): Primeira versão validada na protoboard e log serial correspondente.
 
 * **`no-principal-gateway/`** — Firmware do **Heltec WiFi LoRa 32 V3 (Receptor / Gateway)**:
   * [`no-principal-gateway_v2.ino`](./no-principal-gateway/no-principal-gateway_v2.ino) *(Versão Atual)*:
     * Escuta continuamente pacotes **LoRa 915 MHz** com buffer protegido (`256 bytes`) e filtra apenas mensagens iniciadas por `UNIFESP_MED|`, descartando interferências de outras redes LoRa na mesma frequência.
     * Exibe no display OLED o contador de pacotes, nó de origem, `RSSI`, `SNR` e status de publicação MQTT.
     * Conecta ao Wi-Fi, mantém **atualização remota OTA (`ArduinoOTA`)** ativa (`heltec-gateway-iot`) e publica o JSON no broker **`broker.hivemq.com:1883`** nos tópicos `unifesp/idc/medidor/<node_id>` (com reconexão não bloqueante para não interromper a recepção LoRa).
-  * [`no_principal_gateway_v1.ino`](./no-principal-gateway/no_principal_gateway_v1.ino) e [`output_lora_gateway_v1`](./no-principal-gateway/output_lora_gateway_v1): Primeira versão e log de validação.
+  * [`no-principal-gateway_v1.ino`](./no-principal-gateway/no-principal-gateway_v1.ino) e [`output_lora_gateway_v1.txt`](./no-principal-gateway/output_lora_gateway_v1.txt): Primeira versão e log de validação.
 
 * **`testes/`** — Códigos e logs de **validação isolada de bancada** (ver [`testes/README.md`](./testes/README.md)):
   * `teste-sensores-acs712-ldr/`

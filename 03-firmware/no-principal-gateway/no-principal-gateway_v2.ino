@@ -209,4 +209,3 @@ void loop() {
     display.display();
   }
 }
-

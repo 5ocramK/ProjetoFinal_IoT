@@ -52,7 +52,7 @@ void OnRxDone(uint8_t *payload, uint16_t size, int16_t rssi, int8_t snr) {
   // Buffer seguro de 256 bytes e verificação de tamanho para evitar stack smashing
   char msg[256];
   uint16_t tamCopiar = (size < sizeof(msg) - 1) ? size : (sizeof(msg) - 1);
-  
+
   memcpy(msg, payload, tamCopiar);
   msg[tamCopiar] = '\0';
   Radio.Sleep();

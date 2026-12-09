@@ -1,0 +1,48 @@
+{
+  "descricao": "Payloads JSON de simulacao para testar os topicos MQTT no Node-RED sem hardware conectado",
+  "broker": "broker.hivemq.com:1883",
+  "exemplos": [
+    {
+      "topico": "unifesp/idc/medidor/comodo_1",
+      "payload": {
+        "node_id": "comodo_1",
+        "tipo": "individual",
+        "morador": "Morador 1",
+        "seq": 1,
+        "tensao_v": 127.0,
+        "corrente_a": 5.0,
+        "potencia_w": 635.0,
+        "energia_kwh": 10.0,
+        "luz_acesa": true
+      }
+    },
+    {
+      "topico": "unifesp/idc/medidor/comodo_2",
+      "payload": {
+        "node_id": "comodo_2",
+        "tipo": "individual",
+        "morador": "Morador 2",
+        "seq": 2,
+        "tensao_v": 127.0,
+        "corrente_a": 3.5,
+        "potencia_w": 444.5,
+        "energia_kwh": 20.0,
+        "luz_acesa": false
+      }
+    },
+    {
+      "topico": "unifesp/idc/medidor/area_comum",
+      "payload": {
+        "node_id": "area_comum",
+        "tipo": "comum",
+        "morador": "Compartilhado",
+        "seq": 3,
+        "tensao_v": 127.0,
+        "corrente_a": 2.0,
+        "potencia_w": 254.0,
+        "energia_kwh": 12.0,
+        "luz_acesa": true
+      }
+    }
+  ]
+}

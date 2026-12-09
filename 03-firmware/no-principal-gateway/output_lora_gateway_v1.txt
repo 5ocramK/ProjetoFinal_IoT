@@ -9,7 +9,7 @@ load:0x403cb700,len:0x30c0
 entry 0x403c88b8
 
 =======================================================
- GATEWAY LORA 915MHz INICIADO - AGUARDANDO PACOTES...  
+ GATEWAY LORA 915MHz INICIADO - AGUARDANDO PACOTES...
 =======================================================
 -------------------------------------------------------
 [LoRa RX #1] RSSI: 0 dBm | SNR: 12 dB

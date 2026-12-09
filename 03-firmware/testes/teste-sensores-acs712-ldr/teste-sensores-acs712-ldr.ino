@@ -146,4 +146,3 @@ void loop() {
   display.drawString(0, 52, "Energia : " + String(energiaAcumulada_Wh, 3) + " Wh");
   display.display();
 }
-

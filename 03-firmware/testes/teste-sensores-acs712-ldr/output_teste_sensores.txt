@@ -1,8 +1,5 @@
 RESULTADOS (OUTPUT) - TESTE SENSORES ACS712 / LDR
 
-
-
-
 14:20:28.756 -> -------------------------------------------------------
 14:20:28.756 -> [GPIO 1 - ACS712] ADC: 4095 | Tensao: 3.160 V | Corrente ACS: 0.00 A
 14:20:28.756 -> [GPIO 3 - POTENC] ADC:  898 | Tensao: 0.771 V | Corrente Sim: 4.67 A

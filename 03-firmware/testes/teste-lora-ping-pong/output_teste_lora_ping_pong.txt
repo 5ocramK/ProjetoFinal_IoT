@@ -1,7 +1,6 @@
 // TESTE COMUNICACAO LORA (PINGPONG)
-// Um Nó envia ping e o outro recebe, no teste, num mesmo computador (mesma porta COM) tivemos que checar em periodos de tempo diferentes ja que 
+// Um Nó envia ping e o outro recebe, no teste, num mesmo computador (mesma porta COM) tivemos que checar em periodos de tempo diferentes ja que
 // o serial monitor da IDE do Arduino não funcionava com os dois codigos rodando ao mesmo tempo (ja que existia apenas uma porta COM)
-
 
 OUTPUT ENVIADO (MEDIDOR)
 
@@ -29,8 +28,6 @@ OUTPUT ENVIADO (MEDIDOR)
 14:57:08.494 -> [TX] Enviando pacote 22/100 -> PING:22
 14:57:09.490 -> [TX] Enviando pacote 23/100 -> PING:23
 14:57:10.461 -> [TX] Enviando pacote 24/100 -> PING:24
-
-
 
 OUTPUT RECEBIDO (GATEWAY)
 

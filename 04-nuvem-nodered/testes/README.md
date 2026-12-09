@@ -11,4 +11,4 @@ Esta pasta reúne as evidências de validação da etapa de nuvem e os scripts d
 * **`teste-banco-de-dados/`**
   * [`teste_consultas.sql`](./teste-banco-de-dados/teste_consultas.sql) — Consultas SQL (`SELECT`, `COUNT`, `AVG`, `MAX` agrupados por `node_id`) para validação do banco relacional **SQLite** (`medidor.db`) e comprovação da retenção de dados após reiniciar o Node-RED (**Desafio Extra +1,0 pt**).
 * **`payloads-simulacao-mqtt/`**
-  * Espaço reservado para payloads JSON extras de simulação (os dois casos principais de simulação de Quarto 1 e Área Comum também já estão embutidos como nós `inject` no [`flows.json`](../fluxos-nodered/flows.json)).
+  * [`payloads_exemplo.json`](./payloads-simulacao-mqtt/payloads_exemplo.json) — Payloads JSON de simulação para `comodo_1`, `comodo_2` e `area_comum` prontos para envio via MQTT Explorer ou nós `inject` no [`flows.json`](../fluxos-nodered/flows.json).
