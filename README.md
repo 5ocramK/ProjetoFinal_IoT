@@ -82,6 +82,46 @@ flowchart LR
 
 ---
 
+## 5. Como Reproduzir o Projeto (Passo a Passo)
+
+Qualquer pessoa com a **PCI v4** confeccionada e **dois módulos Heltec WiFi LoRa 32 V3** pode reproduzir o sistema completo seguindo os passos abaixo:
+
+### 5.1. Clonar o Repositório
+```powershell
+git clone https://github.com/5ocramK/ProjetoFinal_IoT.git
+cd ProjetoFinal_IoT
+```
+
+### 5.2. Montar o Hardware na PCI v4
+1. **Conectar as antenas de 915 MHz** em ambos os módulos Heltec V3 **antes** de ligá-los na energia (para proteger o rádio SX1262).
+2. Encaixar o **Heltec V3 #1 (Nó Medidor)** em (com o USB-C voltado para baixo conforme a serigrafia) e o módulo **ACS712**. O **Heltec V3 #2 (Gateway)** opera avulso apenas com antena 915 MHz e cabo USB-C.
+
+### 5.3. Gravar os Firmwares (Arduino IDE)
+1. Instalar o driver **CP2102** (Silicon Labs) no Windows, o pacote de placas **Heltec ESP32 Dev-Boards** (placa `WiFi LoRa 32(V3)`) e a biblioteca **PubSubClient** *(por Nick O'Leary)*.
+2. Carregar [`03-firmware/no-medidor-comodo/no-medidor-comodo_v2.ino`](./03-firmware/no-medidor-comodo/no-medidor-comodo_v2.ino) no **Heltec V3 #1 (Nó Medidor na PCI)**.
+3. Abrir [`03-firmware/no-principal-gateway/no-principal-gateway_v2.ino`](./03-firmware/no-principal-gateway/no-principal-gateway_v2.ino), configurar `WIFI_SSID` e `WIFI_PASSWORD` (linhas 18–19) para uma rede **Wi-Fi 2.4 GHz** sem bloqueio na porta `1883` (ex.: roteador doméstico ou hotspot do celular) e carregar no **Heltec V3 #2 (Gateway)**.
+
+### 5.4. Executar o Node-RED e o Banco SQLite
+1. Instalar o Node-RED (requer Node.js):
+   ```powershell
+   npm install -g --unsafe-perm node-red
+   ```
+2. Iniciar o Node-RED **a partir da pasta raiz do repositório**:
+   ```powershell
+   node-red
+   ```
+3. Em `http://localhost:1880`:
+   * Menu **`☰` → Gerenciar paleta → Instalar** → instalar **`node-red-node-sqlite`**.
+   * Menu **`☰` → Importar** → selecionar [`04-nuvem-nodered/fluxos-nodered/flows.json`](./04-nuvem-nodered/fluxos-nodered/flows.json) → clicar em **Implementar (Deploy)**.
+   * Ao iniciar, o fluxo cria/carrega automaticamente a tabela `leituras` em [`04-nuvem-nodered/banco-de-dados/medidor.db`](./04-nuvem-nodered/banco-de-dados/medidor.db).
+
+### 5.5. Visualizar o Sistema em Operação
+1. Garantir que o computador com o Node-RED tenha acesso ao broker `broker.hivemq.com` na porta `1883`.
+2. Alimentar os dois Heltec V3 via USB-C e abrir **`http://localhost:1880/painel`** no navegador.
+3. Variar o potenciômetro, iluminar/cobrir o LDR ou aplicar carga no `ACS712` para acompanhar o consumo (W e kWh), o rateio em Reais (R\$) e o histórico persistido no SQLite em tempo real.
+
+---
+
 ### Padrão para mensagens de Commit
 * `docs:` documentação, planilha de requisitos e fotos/evidências.
 * `feat:` novas funcionalidades de firmware, fluxos do Node-RED, painel web ou banco de dados.
